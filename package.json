@@ -58,7 +58,7 @@
     "del": "^8.0.0",
     "del-cli": "^6.0.0",
     "diff2html": "^3.4.48",
-    "electron": "^44.0.0",
+    "electron": "^44.12.2",
     "electron-builder": "^26.16.1",
     "electron-extension-installer": "^2.0.1",
     "electron-reloader": "^1.2.0",
