@@ -4,11 +4,7 @@
  * Licensed under the MIT license. See the LICENSE file in the project root.
  */
 
-import BpmnModdle from 'bpmn-moddle';
-
-import CamundaBpmnModdle from 'camunda-bpmn-moddle/resources/camunda';
-
-import OperatonBpmnModdle from '../../../../../moddle/operaton-bpmn-moddle';
+import { getBpmnDefinitions } from '../../../../../util/xmlConversion';
 
 // @camunda/linting is mocked in client tests; lint with the actual linter
 import { Linter as CamundaLinter } from '@camunda/linting/lib/Linter';
@@ -116,7 +112,7 @@ describe('tabs/bpmn/linting - OperatonLinter', function() {
       const definitions = await parse(createXml({
         namespace: 'camunda',
         processAttributes: 'camunda:historyTimeToLive="P180D"'
-      }), CamundaBpmnModdle);
+      }));
 
       // when
       const reports = await linter.lint(definitions);
@@ -175,7 +171,7 @@ describe('tabs/bpmn/linting - OperatonLinter', function() {
         namespace: 'camunda',
         executionPlatform: 'Camunda Platform',
         executionPlatformVersion: '7.22.0'
-      }), CamundaBpmnModdle);
+      }));
 
       // when
       const reports = await linter.lint(definitions);
@@ -206,14 +202,11 @@ function createLinter(plugins = []) {
 }
 
 /**
- * Parse like App#lintTab: the extension moddle is registered as `camunda`.
+ * Parse like App#lintTab: the Operaton or Camunda extension moddle,
+ * chosen by namespace, is registered as `camunda`.
  */
-async function parse(xml, extension = OperatonBpmnModdle) {
-  const moddle = new BpmnModdle({ camunda: extension });
-
-  const { rootElement } = await moddle.fromXML(xml);
-
-  return rootElement;
+function parse(xml) {
+  return getBpmnDefinitions(xml, 'bpmn', null);
 }
 
 function createXml(options = {}) {
