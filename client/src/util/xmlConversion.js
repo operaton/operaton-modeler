@@ -10,8 +10,8 @@
 
 import { is } from 'bpmn-js/lib/util/ModelUtil';
 
-import BpmnModdle from 'bpmn-moddle';
-import DmnModdle from 'dmn-moddle';
+import { BpmnModdle } from 'bpmn-moddle';
+import { DmnModdle } from 'dmn-moddle';
 
 import CamundaBpmnModdle from 'camunda-bpmn-moddle/resources/camunda';
 import CamundaDmnModdle from 'camunda-dmn-moddle/resources/camunda';

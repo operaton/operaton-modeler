@@ -44,7 +44,7 @@ import Panel from './panel/Panel';
 
 import LintingTab from './panel/tabs/linting/LintingTab';
 import LogTab from './panel/tabs/log/LogTab';
-import BpmnModdle from 'bpmn-moddle';
+import { BpmnModdle } from 'bpmn-moddle';
 
 import { StatusBar } from './status-bar';
 
