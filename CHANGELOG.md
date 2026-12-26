@@ -11,7 +11,6 @@ The first Operaton Modeler release is being prepared. It has not been published.
 * Preserved Operaton XML namespaces, branding, deployment endpoints, and Cockpit links.
 * Fixed the Operaton engine-version override and selected the released 2.1 engine series by default.
 * Added the released Operaton 2.2 engine series and made it the default for new and migrated diagrams.
-* Applied the Camunda 7 lint rules to Operaton BPMN diagrams, which were linted with the generic correctness rules only. Missing history time to live is reported again.
 * Fixed XML namespace normalization to preserve scripts, documentation, comments, and attribute values.
 * Added Operaton CMMN namespace support, including legacy Camunda imports and save/reopen verification.
 * Fixed Electron 44 opening files in an already running application.
@@ -23,6 +22,7 @@ The first Operaton Modeler release is being prepared. It has not been published.
 * Omitted restricted-variable extensions and additional Fluxnova compatibility code.
 * Updated `bpmn-js` and `diagram-js` to fix a freeze when opening diagrams with fractional element widths and to keep the label widths stored in the diagram.
 * Updated vulnerable dependencies, migrated SVG loading and file discovery, preserved crash-report privacy settings, and removed the CI TLS-validation bypass. Production and plugin audits are clean; the remaining development-only `braces` advisory is documented in the [dependency audit](docs/dependency-audit-2026-10-15.md).
+* Applied the Camunda 7 lint rules to Operaton BPMN diagrams, which were linted with the generic correctness rules only. Missing history time to live is reported again.
 
 ## Upstream release history
 
