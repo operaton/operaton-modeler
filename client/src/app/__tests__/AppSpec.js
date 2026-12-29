@@ -18,7 +18,7 @@ import {
   getOpenFileErrorDialog
 } from '../App';
 
-import Flags, { DISABLE_REMOTE_INTERACTION } from '../../util/Flags';
+import Flags, { DISABLE_AUTO_SAVE, DISABLE_REMOTE_INTERACTION } from '../../util/Flags';
 
 import {
   Backend,
@@ -1344,6 +1344,76 @@ describe('<App>', function() {
 
       // then
       expect(writeFileSpy).to.have.been.calledOnce;
+    });
+
+
+    describe('<disable-auto-save> flag', function() {
+
+      beforeEach(function() {
+        app = (createApp({
+          flags: {
+            [ DISABLE_REMOTE_INTERACTION ]: true,
+            [ DISABLE_AUTO_SAVE ]: true
+          },
+          globals: {
+            dialog,
+            fileSystem
+          }
+        })).app;
+      });
+
+
+      it('should NOT auto-save on window blur', async function() {
+
+        // given
+        const file = createFile('diagram_1.bpmn');
+        const [ tab ] = await app.openFiles([ file ]);
+
+        app.state.dirtyTabs = { ...app.setDirty(tab).dirtyTabs };
+
+        // when
+        await app.triggerAction('window-blurred');
+
+        // then
+        expect(writeFileSpy).not.to.have.been.called;
+      });
+
+
+      it('should NOT auto-save previous tab on tab switch', async function() {
+
+        // given
+        const file1 = createFile('diagram_1.bpmn');
+        const file2 = createFile('diagram_2.bpmn');
+
+        const [ tab1, tab2 ] = await app.openFiles([ file1, file2 ]);
+
+        await app.selectTab(tab1);
+
+        app.state.dirtyTabs = { ...app.setDirty(tab1).dirtyTabs };
+
+        // when
+        await app.selectTab(tab2);
+
+        // then
+        expect(writeFileSpy).not.to.have.been.called;
+      });
+
+
+      it('should still save on explicit save', async function() {
+
+        // given
+        const file = createFile('diagram_1.bpmn');
+        const [ tab ] = await app.openFiles([ file ]);
+
+        app.state.dirtyTabs = { ...app.setDirty(tab).dirtyTabs };
+
+        // when
+        await app.triggerAction('save');
+
+        // then
+        expect(writeFileSpy).to.have.been.calledOnce;
+      });
+
     });
 
 

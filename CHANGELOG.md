@@ -15,7 +15,7 @@ The first Operaton Modeler release is being prepared. It has not been published.
 * Added Operaton CMMN namespace support, including legacy Camunda imports and save/reopen verification.
 * Fixed Electron 44 opening files in an already running application.
 * Indicated linting errors in the deployment and start-instance overlays, with a link to the linting panel (ported from Camunda Modeler 5.48).
-* Added auto-save of previously saved files when switching tabs or leaving the application; app dialogs and discarded changes are not auto-saved (ported from Camunda Modeler 5.44 and follow-up fixes).
+* Added auto-save of previously saved files when switching tabs or leaving the application; app dialogs and discarded changes are not auto-saved (ported from Camunda Modeler 5.44 and follow-up fixes). Start the modeler with `--disable-auto-save` to turn it off.
 * Updated the forum and privacy-policy links to Operaton.
 * Updated bpmn-io libraries to fix the published moddle-xml, dmn-js and form-js security advisories: `dmn-js` 18.2, `camunda-dmn-js` 4.1, `@bpmn-io/form-js` 1.26, `bpmn-moddle` 10.4 and `dmn-moddle` 12.3 (`moddle-xml` 13). The legacy CMMN editor still bundles `moddle-xml` 7.5, as `cmmn-moddle` has no maintained release.
 * Updated `camunda-bpmn-js` to 5.41, `bpmn-js-properties-panel` to 5.65, `@bpmn-io/properties-panel` to 3.62, `bpmn-js-element-templates` to 2.44, `@camunda/linting` to 4.4, `camunda-bpmn-moddle` to 8 and `zeebe-bpmn-moddle` to 2, matching Camunda Modeler 5.52.

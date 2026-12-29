@@ -54,6 +54,7 @@ export const DEFAULT_HTTL = 'default-httl';
 export const ENABLE_NEW_CONTEXT_PAD = 'enable-new-context-pad';
 export const ENABLE_AD_HOC = 'enable-ad-hoc';
 export const DISABLE_RPA = 'disable-rpa';
+export const DISABLE_AUTO_SAVE = 'disable-auto-save';
 
 export const DEFAULTS = {
   DEFAULT_HTTL: 30

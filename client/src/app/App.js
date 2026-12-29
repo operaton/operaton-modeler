@@ -75,6 +75,7 @@ import { RecentTabs } from './RecentTabs';
 import CamundaBpmnModdle from 'camunda-bpmn-moddle/resources/camunda.json';
 import OperatonBpmnModdle from '../moddle/operaton-bpmn-moddle';
 import { usesOperatonExtensionNamespace } from '../util/operatonXml';
+import Flags, { DISABLE_AUTO_SAVE } from '../util/Flags';
 
 const log = debug('App');
 
@@ -1663,11 +1664,17 @@ export class App extends PureComponent {
    * - Dirty (has unsaved changes)
    * - Previously saved (has a file path)
    *
+   * Auto-save is turned off entirely with the `disable-auto-save` flag.
+   *
    * @param {Tab} [tab] - the tab to check
    *
    * @returns {boolean} - whether the tab should be auto-saved
    */
   shouldAutoSave(tab) {
+    if (Flags.get(DISABLE_AUTO_SAVE)) {
+      return false;
+    }
+
     return tab && !this.isEmptyTab(tab) && this.isDirty(tab) && !this.isUnsaved(tab);
   }
 
