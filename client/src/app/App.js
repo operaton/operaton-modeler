@@ -72,7 +72,7 @@ import * as css from './App.less';
 
 import Notifications, { NOTIFICATION_TYPES } from './notifications';
 import { RecentTabs } from './RecentTabs';
-import CamundaBpmnModdle from 'camunda-bpmn-moddle/resources/camunda';
+import CamundaBpmnModdle from 'camunda-bpmn-moddle/resources/camunda.json';
 import OperatonBpmnModdle from '../moddle/operaton-bpmn-moddle';
 import { usesOperatonExtensionNamespace } from '../util/operatonXml';
 

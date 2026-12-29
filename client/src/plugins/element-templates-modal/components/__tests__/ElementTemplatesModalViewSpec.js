@@ -19,7 +19,7 @@ import ElementTemplatesView, {
 } from '../ElementTemplatesModalView';
 
 import { BpmnModdle } from 'bpmn-moddle';
-import camundaModdlePackage from 'camunda-bpmn-moddle/resources/camunda';
+import camundaModdlePackage from 'camunda-bpmn-moddle/resources/camunda.json';
 
 const moddle = new BpmnModdle({ camunda: camundaModdlePackage });
 
