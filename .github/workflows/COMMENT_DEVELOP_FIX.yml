@@ -9,9 +9,11 @@ on:
 #      - opened
 
 permissions:
-  pull-requests: write
+  contents: read
 jobs:
   comment:
+    permissions:
+      pull-requests: write
     name: Comment on fix to develop
     runs-on: ubuntu-latest
     steps:

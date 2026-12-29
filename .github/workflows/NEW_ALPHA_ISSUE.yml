@@ -1,4 +1,8 @@
 name: NEW_ALPHA_ISSUE
+
+permissions:
+  contents: read
+
 on:
   workflow_dispatch:
 #  schedule:
@@ -6,6 +10,8 @@ on:
 #    - cron: '0 8 15 APR,OCT *'
 jobs:
   create_issue:
+    permissions:
+      issues: write
     name: Create issue
     runs-on: ubuntu-latest
     steps:

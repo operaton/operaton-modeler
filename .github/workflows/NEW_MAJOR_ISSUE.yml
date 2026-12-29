@@ -8,6 +8,8 @@ on:
 #    branches: [main, release]
 jobs:
   create_issue:
+    permissions:
+      issues: write
     if: github.event.pull_request.merged == true
     name: Create issue
     runs-on: ubuntu-latest

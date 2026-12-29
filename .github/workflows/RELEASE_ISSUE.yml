@@ -1,10 +1,16 @@
 name: RELEASE_ISSUE
+
+permissions:
+  contents: read
+
 on:
   workflow_dispatch:
 #  issues:
 #    types: [closed, assigned]
 jobs:
   create_release_issue:
+    permissions:
+      issues: write
     runs-on: ubuntu-latest
     name: Create new Release Issue
     if: |
@@ -22,6 +28,8 @@ jobs:
         package-path: 'app/package.json'
 
   assign_milestone:
+    permissions:
+      issues: write
     name: Assign milestone
     needs: create_release_issue
     if: github.event.issue.milestone
