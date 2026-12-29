@@ -1751,7 +1751,7 @@ export class App extends PureComponent {
    *
    * Does NOT prompt the user for a save location.
    *
-   * TODO(#5995): guard against clobbering external changes. The write below is
+   * TODO(camunda/camunda-modeler#5995): guard against clobbering external changes. The write below is
    * unconditional, so a dirty tab auto-saved on blur / tab switch can overwrite
    * a file that changed externally in the meantime, before #checkFileChanged
    * gets a chance to run on focus. A follow-up will re-stat the file here and
