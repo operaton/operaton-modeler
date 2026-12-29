@@ -1190,9 +1190,7 @@ describe('<App>', function() {
       const [ tab ] = await app.openFiles([ file ]);
 
       // mark as dirty
-      app.setState({
-        ...app.setDirty(tab)
-      });
+      app.state.dirtyTabs = { ...app.setDirty(tab).dirtyTabs };
 
       // when
       await app.autoSave(tab);
@@ -1224,9 +1222,7 @@ describe('<App>', function() {
       const tab = await app.createDiagram('bpmn');
 
       // mark as dirty
-      app.setState({
-        ...app.setDirty(tab)
-      });
+      app.state.dirtyTabs = { ...app.setDirty(tab).dirtyTabs };
 
       // when
       await app.autoSave(tab);
@@ -1263,9 +1259,7 @@ describe('<App>', function() {
 
       // switch to tab1 and mark it as dirty
       await app.selectTab(tab1);
-      app.setState({
-        ...app.setDirty(tab1)
-      });
+      app.state.dirtyTabs = { ...app.setDirty(tab1).dirtyTabs };
 
       // when: switch to tab2
       await app.selectTab(tab2);
@@ -1285,9 +1279,7 @@ describe('<App>', function() {
 
       // show tab1 and mark it as dirty
       await app.showTab(tab1);
-      app.setState({
-        ...app.setDirty(tab1)
-      });
+      app.state.dirtyTabs = { ...app.setDirty(tab1).dirtyTabs };
 
       // when: show tab2
       await app.showTab(tab2);
@@ -1307,9 +1299,7 @@ describe('<App>', function() {
       const newTab = await app.createDiagram('bpmn');
 
       // mark new tab as dirty
-      app.setState({
-        ...app.setDirty(newTab)
-      });
+      app.state.dirtyTabs = { ...app.setDirty(newTab).dirtyTabs };
 
       // when: switch to another tab
       await app.selectTab(app.state.tabs[0]);
@@ -1347,9 +1337,7 @@ describe('<App>', function() {
       const [ tab ] = await app.openFiles([ file ]);
 
       // mark as dirty
-      app.setState({
-        ...app.setDirty(tab)
-      });
+      app.state.dirtyTabs = { ...app.setDirty(tab).dirtyTabs };
 
       // when
       await app.triggerAction('window-blurred');
@@ -1387,9 +1375,7 @@ describe('<App>', function() {
       const [ tab ] = await app.openFiles([ file ]);
 
       // mark as dirty
-      app.setState({
-        ...app.setDirty(tab)
-      });
+      app.state.dirtyTabs = { ...app.setDirty(tab).dirtyTabs };
 
       const err = new Error('write failed');
       fileSystem.setWriteFileResponse(Promise.reject(err));
