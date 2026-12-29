@@ -940,6 +940,53 @@ describe('<BpmnEditor>', function() {
         instance.handleChanged();
       });
 
+
+      it('should provide duplicate entry', async function() {
+
+        // given
+        const changedSpy = sinon.spy();
+
+        const { instance } = await renderEditor(diagramXML, {
+          onChanged: changedSpy
+        });
+
+        // when
+        instance.handleChanged();
+
+        // then
+        const state = changedSpy.lastCall.args[0];
+
+        const duplicateEntry = state.editMenu.flat().find(e => e.label === 'Duplicate');
+
+        expect(duplicateEntry).to.include({
+          accelerator: 'CommandOrControl + D',
+          action: 'duplicate'
+        });
+      });
+
+    });
+
+
+    describe('context menu', function() {
+
+      it('should provide copy/cut/paste entries', async function() {
+
+        // given
+        const changedSpy = sinon.spy();
+
+        const { instance } = await renderEditor(diagramXML, {
+          onChanged: changedSpy
+        });
+
+        // when
+        instance.handleChanged();
+
+        // then
+        const { contextMenu } = changedSpy.lastCall.args[0];
+
+        expect(contextMenu.map(e => e.action)).to.eql([ 'copy', 'cut', 'paste' ]);
+      });
+
     });
 
   });
