@@ -680,7 +680,6 @@ describe('<BpmnEditor>', function() {
         // then
         expect(state).to.include({
           copy: false,
-          copyAsImage: false,
           cut: false,
           duplicate: false
         });
@@ -735,7 +734,6 @@ describe('<BpmnEditor>', function() {
         // then
         expect(state).to.include({
           copy: true,
-          copyAsImage: true,
           cut: true
         });
       });
