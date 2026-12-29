@@ -1281,6 +1281,83 @@ describe('<DeploymentTool>', function() {
         expect(wrapper.innerHTML.includes('form')).to.not.be.true;
       });
 
+
+      describe('lint errors', function() {
+
+        async function openOverlay(lintingState, props = {}) {
+          const activeTab = createTab({ type: 'bpmn' });
+
+          const getLintingState = sinon.stub().returns(lintingState);
+
+          const result = createDeploymentTool({
+            activeTab,
+            withFillSlot: true,
+            keepOpen: true,
+            _getFromApp: (name) => name === 'getLintingState' ? getLintingState : undefined,
+            ...props
+          });
+
+          fireEvent.click(result.wrapper.querySelector(BUTTON_SELECTOR));
+
+          await new Promise(function(resolve) {
+            setTimeout(resolve, 10);
+          });
+
+          return { ...result, activeTab, getLintingState };
+        }
+
+
+        it('should indicate lint errors', async function() {
+
+          // when
+          const { activeTab, getLintingState } = await openOverlay([
+            { category: 'error', message: 'foo' }
+          ]);
+
+          // then
+          expect(getLintingState).to.have.been.calledWith(activeTab);
+          expect(screen.getByText(/Diagram has linting errors/)).to.exist;
+        });
+
+
+        it('should NOT indicate lint warnings or infos', async function() {
+
+          // when
+          await openOverlay([
+            { category: 'warn', message: 'foo' },
+            { category: 'info', message: 'bar' }
+          ]);
+
+          // then
+          expect(screen.getAllByText('Deploy diagram').length).to.be.greaterThan(0);
+          expect(screen.queryByText(/Diagram has linting errors/)).not.to.exist;
+        });
+
+
+        it('should open linting panel and close overlay', async function() {
+
+          // given
+          const handler = sinon.spy();
+
+          await openOverlay([
+            { category: 'error', message: 'foo' }
+          ], {
+            actionTriggered: {
+              emitEvent: 'open-panel',
+              handler
+            }
+          });
+
+          // when
+          fireEvent.click(screen.getByText('Show errors.'));
+
+          // then
+          expect(handler).to.have.been.calledOnceWith({ tab: 'linting' });
+          expect(screen.queryByText(/Diagram has linting errors/)).not.to.exist;
+        });
+
+      });
+
     });
 
 
