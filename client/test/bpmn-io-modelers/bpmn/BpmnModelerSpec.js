@@ -13,6 +13,7 @@ import TestContainer from 'mocha-test-container-support';
 import BpmnModeler from '../../../src/app/tabs/bpmn/modeler/BpmnModeler';
 
 import diagramXML from './diagram.bpmn';
+import labelXML from './label.bpmn';
 
 import Flags, { ENABLE_NEW_CONTEXT_PAD } from '../../../src/util/Flags';
 
@@ -111,6 +112,53 @@ describe('BpmnModeler', function() {
             event = new KeyboardEvent('keydown', { target: modelerContainer });
 
       expect(() => editorActions.trigger('appendElement', event)).not.to.throw();
+    });
+
+  });
+
+
+  describe('label layout', function() {
+
+    it('should layout text that exactly fits a fractional width', async function() {
+
+      // given
+      const modeler = await createModeler({ container: modelerContainer });
+      const textRenderer = modeler.get('textRenderer');
+
+      const measure = (text, width) => textRenderer.getDimensions(text, { box: { width, height: 100 } });
+
+      // text width that rounds down, diagram-js < 15.30 never stopped shortening such a line
+      const text = [ 'Task', 'Order', 'Invoice', 'Shipment', 'Customer', 'Payment', 'Delivery' ].find(text => {
+        const fraction = measure(text, 1000).width % 1;
+
+        return fraction > 0.05 && fraction < 0.45;
+      });
+
+      expect(text).to.exist;
+
+      const { width, height } = measure(text, 1000);
+
+      // when
+      const dimensions = measure(text, width + 0.01);
+
+      // then
+      expect(dimensions.height).to.equal(height);
+    });
+
+
+    it('should keep the label width stored in the diagram', async function() {
+
+      // given
+      const modeler = await createModeler({ container: modelerContainer });
+
+      // when
+      await modeler.importXML(labelXML);
+
+      // then
+      const label = modeler.get('elementRegistry').get('StartEvent_1_label');
+
+      expect(label.width).to.equal(40);
+      expect(label.x).to.equal(98);
     });
 
   });

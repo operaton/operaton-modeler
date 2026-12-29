@@ -17,6 +17,7 @@ The first Operaton Modeler release is being prepared. It has not been published.
 * Replaced inherited application icons with the official Operaton logo for macOS, Windows and Linux, including desktop registration and window icons.
 * Prepared Operaton ad-hoc subprocess properties for engine PR [#3207](https://github.com/operaton/operaton/pull/3207) behind the disabled-by-default `enable-ad-hoc` flag; existing settings survive saves with the flag disabled.
 * Omitted restricted-variable extensions and additional Fluxnova compatibility code.
+* Updated `bpmn-js` and `diagram-js` to fix a freeze when opening diagrams with fractional element widths and to keep the label widths stored in the diagram.
 * Updated vulnerable dependencies, migrated SVG loading and file discovery, preserved crash-report privacy settings, and removed the CI TLS-validation bypass. Production and plugin audits are clean; the remaining development-only `braces` advisory is documented in the [dependency audit](docs/dependency-audit-2026-10-15.md).
 
 ## Upstream release history
