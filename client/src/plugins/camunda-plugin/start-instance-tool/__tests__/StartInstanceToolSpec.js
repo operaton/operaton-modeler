@@ -12,7 +12,7 @@
 
 import React, { createRef } from 'react';
 
-import { render, fireEvent, screen } from '@testing-library/react';
+import { act, render, fireEvent, screen } from '@testing-library/react';
 
 import { Config } from './../../../../app/__tests__/mocks';
 
@@ -1015,7 +1015,7 @@ describe('<StartInstanceTool>', function() {
           fireEvent.click(statusBarBtn);
 
           // assume
-          expect(wrapper.querySelector("button[title='Start process instance']")).to.be.null;
+          expect(screen.queryByTitle('Start process instance')).to.be.null;
         });
 
 
@@ -1034,10 +1034,12 @@ describe('<StartInstanceTool>', function() {
           expectOverlayDropdown(wrapper);
 
           // when
-          document.body.dispatchEvent(new MouseEvent('mousedown'));
+          act(() => {
+            document.body.dispatchEvent(new MouseEvent('mousedown'));
+          });
 
           // then
-          expect(wrapper.querySelector("button[title='Start process instance']")).to.be.null;
+          expect(screen.queryByTitle('Start process instance')).to.be.null;
         });
 
       });
@@ -1060,7 +1062,7 @@ describe('<StartInstanceTool>', function() {
         expectOverlayDropdown(wrapper);
 
         // open start instance overlay
-        expectStartInstanceOverlay(wrapper);
+        await expectStartInstanceOverlay();
       });
 
 
@@ -1081,12 +1083,12 @@ describe('<StartInstanceTool>', function() {
         expectOverlayDropdown(wrapper);
 
         // open start instance overlay
-        expectStartInstanceOverlay(wrapper);
+        await expectStartInstanceOverlay();
 
         // click status bar button
         clickButton(wrapper, "button[title='Start current diagram']");
 
-        expect(wrapper.innerHTML.includes('form')).to.be.false;
+        expect(document.querySelector('form')).to.be.null;
       });
 
 
@@ -1109,13 +1111,15 @@ describe('<StartInstanceTool>', function() {
         expectOverlayDropdown(wrapper);
 
         // open start instance overlay
-        expectStartInstanceOverlay(wrapper);
+        await expectStartInstanceOverlay();
 
         // then
-        callSubscriber({ activeTab: createTab() });
+        act(() => {
+          callSubscriber({ activeTab: createTab() });
+        });
 
         // expect
-        expect(wrapper.innerHTML.includes('form')).to.not.be.true;
+        expect(document.querySelector('form')).to.be.null;
       });
 
     });
@@ -1399,15 +1403,15 @@ function expectOverlayDropdown(wrapper) {
   return statusBarBtn;
 }
 
-async function expectStartInstanceOverlay(wrapper) {
+async function expectStartInstanceOverlay() {
 
   // open start instance overlay
-  clickButton(wrapper, "button[title='Start process instance']");
+  fireEvent.click(screen.getByTitle('Start process instance'));
 
   await new Promise(function(resolve) {
     setTimeout(resolve, 10);
   });
 
   // assume
-  expect(wrapper.innerHTML.includes('form')).to.be.true;
+  expect(document.querySelector('form')).to.exist;
 }
