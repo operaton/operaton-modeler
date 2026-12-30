@@ -19,7 +19,7 @@ import {
 import replaceIds from '@bpmn-io/replace-ids';
 
 
-import { Linter as BpmnLinter } from '@camunda/linting';
+import OperatonLinter from './tabs/bpmn/linting/OperatonLinter';
 import { FormLinter } from './tabs/form/linting/FormLinter';
 
 import bpmnDiagram from './tabs/bpmn/diagram.bpmn';
@@ -177,7 +177,7 @@ export default class TabsProvider {
             ];
           }
 
-          return new BpmnLinter({
+          return new OperatonLinter({
             modeler: 'desktop',
             type: 'platform',
             plugins

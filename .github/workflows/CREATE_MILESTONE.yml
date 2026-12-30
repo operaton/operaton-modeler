@@ -1,5 +1,8 @@
 name: CREATE_NEW_MILESTONE
 
+permissions:
+  contents: read
+
 on:
   workflow_dispatch:
 #  milestone:
@@ -7,6 +10,8 @@ on:
 
 jobs:
   create_milestone:
+    permissions:
+      issues: write
     runs-on: ubuntu-latest
     name: Create new Milestone
     if: startsWith(github.event.milestone.title, 'M')

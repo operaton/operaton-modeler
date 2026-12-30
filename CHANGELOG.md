@@ -23,6 +23,7 @@ The first Operaton Modeler release is being prepared. It has not been published.
 * Updated `bpmn-js` and `diagram-js` to fix a freeze when opening diagrams with fractional element widths and to keep the label widths stored in the diagram.
 * Updated vulnerable dependencies, migrated SVG loading and file discovery, preserved crash-report privacy settings, and removed the CI TLS-validation bypass. Production and plugin audits are clean; the remaining development-only `braces` advisory is documented in the [dependency audit](docs/dependency-audit-2026-10-15.md).
 * Added the BPMN MIWG reference models to the modeler tests: every model is imported, saved and reopened. A.4.0, C.1.0 and C.1.1 cannot be saved yet and are tracked as known issues.
+* Applied the Camunda 7 lint rules to Operaton BPMN diagrams, which were linted with the generic correctness rules only. Missing history time to live is reported again.
 
 ## Upstream release history
 
