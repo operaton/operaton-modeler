@@ -23,6 +23,8 @@ import {
   Formik
 } from 'formik';
 
+import LintErrorsFeedback from '../shared/ui/LintErrorsFeedback';
+
 export default class StartInstanceConfigOverlay extends React.PureComponent {
 
   onClose = (action = 'cancel', data) => this.props.onClose(action, data);
@@ -31,11 +33,18 @@ export default class StartInstanceConfigOverlay extends React.PureComponent {
 
   onSubmit = (values) => this.onClose('start', values);
 
+  onShowLintErrors = () => {
+    this.onCancel();
+
+    this.props.onShowLintErrors();
+  };
+
   render() {
 
     const {
       onClose,
-      onSubmit
+      onSubmit,
+      onShowLintErrors
     } = this;
 
     const {
@@ -43,7 +52,8 @@ export default class StartInstanceConfigOverlay extends React.PureComponent {
       title,
       anchor,
       ref,
-      height
+      height,
+      hasLintErrors = false
     } = this.props;
 
     return (
@@ -114,6 +124,10 @@ export default class StartInstanceConfigOverlay extends React.PureComponent {
                       disabled={ form.isSubmitting }>
                       Start
                     </button>
+
+                    { hasLintErrors && (
+                      <LintErrorsFeedback onShowErrors={ onShowLintErrors } />
+                    ) }
                   </Section.Actions>
                 </Section.Body>
               </Section>

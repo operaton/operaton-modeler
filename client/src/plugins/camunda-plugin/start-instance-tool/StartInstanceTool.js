@@ -16,6 +16,7 @@ import CamundaAPI, { DeploymentError, StartInstanceError } from '../shared/Camun
 import { ConnectionError } from '../shared/RestAPI';
 
 import StartInstanceConfigOverlay from './StartInstanceConfigOverlay';
+import { hasLintErrors } from '../shared/ui/LintErrorsFeedback';
 
 import CockpitProcessInstanceLink from '../shared/ui/CockpitProcessInstanceLink';
 
@@ -510,6 +511,10 @@ export default class StartInstanceTool extends PureComponent {
     });
   }
 
+  showLintErrors = () => {
+    this.props.triggerAction('open-panel', { tab: 'linting' });
+  };
+
   toggleOverlay() {
     const {
       activeButton,
@@ -562,6 +567,8 @@ export default class StartInstanceTool extends PureComponent {
         onSubmit={ overlayState.handleClose }
         onClose={ overlayState.handleClose }
         title={ overlayState.title }
+        hasLintErrors={ hasLintErrors(this.props._getFromApp, overlayState.tab) }
+        onShowLintErrors={ this.showLintErrors }
         anchor={ this.anchorRef.current }
       />
       }

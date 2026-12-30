@@ -19,6 +19,7 @@ import { ConnectionError, GenericApiErrors } from '../shared/RestAPI';
 import AUTH_TYPES from '../shared/AuthTypes';
 
 import CockpitDeploymentLink from '../shared/ui/CockpitDeploymentLink';
+import { hasLintErrors } from '../shared/ui/LintErrorsFeedback';
 
 import DeploymentConfigOverlay from './DeploymentConfigOverlay';
 import DeploymentConfigValidator from './validation/DeploymentConfigValidator';
@@ -551,6 +552,10 @@ export default class DeploymentTool extends PureComponent {
               code !== GenericApiErrors.NOT_FOUND);
   }
 
+  showLintErrors = () => {
+    this.props.triggerAction('open-panel', { tab: 'linting' });
+  };
+
   closeOverlay(overlayState) {
     const currentModalState = overlayState || this.state.overlayState;
     currentModalState.handleClose('cancel', null);
@@ -596,6 +601,8 @@ export default class DeploymentTool extends PureComponent {
         title={ overlayState.title }
         intro={ overlayState.intro }
         primaryAction={ overlayState.primaryAction }
+        hasLintErrors={ hasLintErrors(this.props._getFromApp, overlayState.tab) }
+        onShowLintErrors={ this.showLintErrors }
         onClose={ overlayState.handleClose }
         validator={ this.validator }
         saveCredentials={ this.saveCredentials }

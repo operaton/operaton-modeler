@@ -31,6 +31,7 @@ import {
   Field
 } from 'formik';
 import { GenericApiErrors } from '../shared/RestAPI';
+import LintErrorsFeedback from '../shared/ui/LintErrorsFeedback';
 
 export default class DeploymentConfigOverlay extends React.PureComponent {
 
@@ -133,6 +134,12 @@ export default class DeploymentConfigOverlay extends React.PureComponent {
     this.props.onClose(action, data);
   };
 
+  onShowLintErrors = () => {
+    this.onClose('cancel', null, true);
+
+    this.props.onShowLintErrors();
+  };
+
   onSubmit = async (values, { setFieldError }) => {
 
     const {
@@ -225,6 +232,7 @@ export default class DeploymentConfigOverlay extends React.PureComponent {
       fieldError,
       onSubmit,
       onClose,
+      onShowLintErrors,
       onAuthDetection,
       onSetFieldValueReceived
     } = this;
@@ -235,7 +243,8 @@ export default class DeploymentConfigOverlay extends React.PureComponent {
       validator,
       primaryAction,
       anchor,
-      intro
+      intro,
+      hasLintErrors = false
     } = this.props;
 
     const {
@@ -466,6 +475,10 @@ export default class DeploymentConfigOverlay extends React.PureComponent {
                           primaryAction || 'Deploy'
                         }
                       </button>
+
+                      { hasLintErrors && (
+                        <LintErrorsFeedback onShowErrors={ onShowLintErrors } />
+                      ) }
 
                     </Section.Actions>
                   </Section.Body>

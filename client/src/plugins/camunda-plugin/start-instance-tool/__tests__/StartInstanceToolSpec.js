@@ -1122,6 +1122,91 @@ describe('<StartInstanceTool>', function() {
         expect(document.querySelector('form')).to.be.null;
       });
 
+
+      describe('lint errors', function() {
+
+        async function openOverlay(lintingState, props = {}) {
+          const activeTab = createTab({ type: 'bpmn' });
+
+          const getLintingState = sinon.stub().returns(lintingState);
+
+          const result = createStartInstanceTool({
+            activeTab,
+            withFillSlot: true,
+            keepOpen: true,
+            _getFromApp: (name) => name === 'getLintingState' ? getLintingState : undefined,
+            ...props
+          });
+
+          expectOverlayDropdown(result.wrapper);
+
+          fireEvent.click(screen.getByTitle('Start process instance'));
+
+          await new Promise(function(resolve) {
+            setTimeout(resolve, 10);
+          });
+
+          // assume
+          expect(screen.getAllByText(/Start Process Instance/).length).to.be.greaterThan(0);
+
+          return { ...result, activeTab, getLintingState };
+        }
+
+
+        it('should indicate lint errors', async function() {
+
+          // when
+          const { activeTab, getLintingState } = await openOverlay([
+            { category: 'error', message: 'foo' }
+          ]);
+
+          // then
+          expect(getLintingState).to.have.been.calledWith(activeTab);
+          expect(screen.getByText(/Diagram has linting errors/)).to.exist;
+        });
+
+
+        it('should NOT indicate lint warnings or infos', async function() {
+
+          // when
+          await openOverlay([
+            { category: 'warn', message: 'foo' },
+            { category: 'info', message: 'bar' }
+          ]);
+
+          // then
+          expect(screen.queryByText(/Diagram has linting errors/)).not.to.exist;
+        });
+
+
+        it('should open linting panel and close overlay', async function() {
+
+          // given
+          const handler = sinon.spy();
+
+          await openOverlay([
+            { category: 'error', message: 'foo' }
+          ], {
+            actionTriggered: {
+              emitEvent: 'open-panel',
+              handler
+            }
+          });
+
+          // when
+          fireEvent.click(screen.getByText('Show errors.'));
+
+          await new Promise(function(resolve) {
+            setTimeout(resolve, 10);
+          });
+
+          // then
+          expect(handler).to.have.been.calledOnceWith({ tab: 'linting' });
+          expect(screen.queryAllByText(/Start Process Instance/)).to.be.empty;
+        });
+
+      });
+
     });
 
 

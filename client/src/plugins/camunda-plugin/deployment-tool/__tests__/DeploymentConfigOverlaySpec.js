@@ -53,6 +53,52 @@ describe('<DeploymentConfigOverlay>', function() {
   });
 
 
+  describe('lint errors', function() {
+
+    it('should NOT indicate by default', function() {
+
+      // when
+      const { queryByText } = createOverlay();
+
+      // then
+      expect(queryByText(/Diagram has linting errors/)).not.to.exist;
+    });
+
+
+    it('should indicate', function() {
+
+      // when
+      const { getByText } = createOverlay({ hasLintErrors: true });
+
+      // then
+      expect(getByText(/Diagram has linting errors/)).to.exist;
+    });
+
+
+    it('should close and show errors on click', async function() {
+
+      // given
+      const onClose = sinon.spy();
+      const onShowLintErrors = sinon.spy();
+
+      const { getByText } = createOverlay({
+        hasLintErrors: true,
+        onClose,
+        onShowLintErrors
+      });
+
+      // when
+      await user.click(getByText('Show errors.'));
+
+      // then
+      expect(onClose).to.have.been.calledOnceWith('cancel', null);
+      expect(onShowLintErrors).to.have.been.calledOnce;
+      expect(onClose).to.have.been.calledBefore(onShowLintErrors);
+    });
+
+  });
+
+
   describe('connection check', function() {
 
 
@@ -684,6 +730,8 @@ function createOverlay(props = {}) {
     removeCredentials,
     subscribeToFocusChange,
     unsubscribeFromFocusChange,
+    hasLintErrors,
+    onShowLintErrors,
     ...apiOverrides
   } = props;
 
@@ -707,6 +755,8 @@ function createOverlay(props = {}) {
       intro={ intro }
       subscribeToFocusChange={ subscribeToFocusChange || noop }
       unsubscribeFromFocusChange={ unsubscribeFromFocusChange || noop }
+      hasLintErrors={ hasLintErrors }
+      onShowLintErrors={ onShowLintErrors || noop }
       anchor={ anchor }
     />
   );
