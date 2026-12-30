@@ -4,7 +4,7 @@
  * Licensed under the MIT license. See the LICENSE file in the project root.
  */
 
-import camundaDescriptor from 'camunda-bpmn-moddle/resources/camunda';
+import camundaDescriptor from 'camunda-bpmn-moddle/resources/camunda.json';
 
 import createOperatonModdleDescriptor from './createOperatonModdleDescriptor';
 

@@ -13,9 +13,9 @@ import { is } from 'bpmn-js/lib/util/ModelUtil';
 import { BpmnModdle } from 'bpmn-moddle';
 import { DmnModdle } from 'dmn-moddle';
 
-import CamundaBpmnModdle from 'camunda-bpmn-moddle/resources/camunda';
+import CamundaBpmnModdle from 'camunda-bpmn-moddle/resources/camunda.json';
 import CamundaDmnModdle from 'camunda-dmn-moddle/resources/camunda';
-import ZeebeBpmnModdle from 'zeebe-bpmn-moddle/resources/zeebe';
+import ZeebeBpmnModdle from 'zeebe-bpmn-moddle/resources/zeebe.json';
 import OperatonModelerModdle from '../moddle/operaton-bpmn-modeler-moddle';
 import OperatonBpmnModdle from '../moddle/operaton-bpmn-moddle';
 import OperatonDmnModdle from '../moddle/operaton-dmn-moddle';
