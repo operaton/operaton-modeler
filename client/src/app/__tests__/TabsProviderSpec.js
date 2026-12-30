@@ -9,6 +9,7 @@
  */
 
 import TabsProvider from '../TabsProvider';
+import OperatonLinter from '../tabs/bpmn/linting/OperatonLinter';
 
 import Flags, {
   DISABLE_DMN,
@@ -814,6 +815,19 @@ describe('TabsProvider', function() {
       // then
       expect(linter).to.exist;
       expect(linter.getPlugins()).to.have.length(1);
+    });
+
+
+    it('bpmn applies Camunda 7 rules to Operaton diagrams', async function() {
+
+      // given
+      const tabsProvider = new TabsProvider().getProvider('bpmn');
+
+      // when
+      const linter = await tabsProvider.getLinter([]);
+
+      // then
+      expect(linter).to.be.instanceOf(OperatonLinter);
     });
 
   });
