@@ -1,5 +1,8 @@
 name: CODE_SCANNING
 
+permissions:
+  contents: read
+
 on:
   workflow_dispatch:
 #  push:
@@ -19,6 +22,8 @@ jobs:
     permissions:
       # required for all workflows
       security-events: write
+      # required to check out the repository
+      contents: read
 
     steps:
       - name: Checkout repository

@@ -1,5 +1,8 @@
 name: ASSIGN_MILESTONE
 
+permissions:
+  contents: read
+
 on:
   workflow_dispatch:
 #  issues:
@@ -26,6 +29,8 @@ jobs:
           echo "PERMISSION=$PERMISSION" >> $GITHUB_OUTPUT
 
   assign_milestone:
+    permissions:
+      issues: write
     runs-on: ubuntu-latest
     name: Assign Milestone
     needs: check_permissions
