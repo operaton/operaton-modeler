@@ -10,6 +10,7 @@ on:
 jobs:
   create_release_issue:
     permissions:
+      contents: read
       issues: write
     runs-on: ubuntu-latest
     name: Create new Release Issue
