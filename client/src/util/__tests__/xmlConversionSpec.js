@@ -5,8 +5,8 @@ import {
   getBpmnDefinitionsForConversion,
   getDmnDefinitionsForConversion
 } from '../xmlConversion';
-import BpmnModdle from 'bpmn-moddle';
-import DmnModdle from 'dmn-moddle';
+import { BpmnModdle } from 'bpmn-moddle';
+import { DmnModdle } from 'dmn-moddle';
 
 describe('util - xmlConversionSpec', function() {
 
