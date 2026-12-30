@@ -1,7 +1,7 @@
 # Support Scripts
 
 This folder contains two shell scripts to register and de-register
-the Operaton Modeler as the default editor for BPMN, CMMN, DMN and Form
+the Operaton Modeler as the default editor for BPMN, DMN and Form
 files.
 
 We use xdg-utils from <https://www.freedesktop.org/> that

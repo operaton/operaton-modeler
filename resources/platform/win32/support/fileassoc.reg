@@ -5,9 +5,6 @@ Windows Registry Editor Version 5.00
 [HKEY_CURRENT_USER\Software\Classes\.bpmn]
 @="OperatonModeler.BPMN"
 
-[HKEY_CURRENT_USER\Software\Classes\.cmmn]
-@="OperatonModeler.CMMN"
-
 [HKEY_CURRENT_USER\Software\Classes\.dmn]
 @="OperatonModeler.DMN"
 
@@ -27,21 +24,6 @@ Windows Registry Editor Version 5.00
 @="Open with Operaton Modeler"
 
 [HKEY_CURRENT_USER\Software\Classes\OperatonModeler.BPMN\shell\open\command]
-@="__CWD__ \"%1\""
-
-[HKEY_CURRENT_USER\Software\Classes\OperatonModeler.CMMN]
-@="CMMN file"
-
-[HKEY_CURRENT_USER\Software\Classes\OperatonModeler.CMMN\DefaultIcon]
-@="__CWD__,0"
-
-[HKEY_CURRENT_USER\Software\Classes\OperatonModeler.CMMN\shell]
-@="open"
-
-[HKEY_CURRENT_USER\Software\Classes\OperatonModeler.CMMN\shell\open]
-@="Open with Operaton Modeler"
-
-[HKEY_CURRENT_USER\Software\Classes\OperatonModeler.CMMN\shell\open\command]
 @="__CWD__ \"%1\""
 
 [HKEY_CURRENT_USER\Software\Classes\OperatonModeler.DMN]

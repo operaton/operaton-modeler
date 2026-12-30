@@ -60,13 +60,6 @@
       "mimeType": "application/dmn"
     },
     {
-      "ext": "cmmn",
-      "name": "OperatonModeler.CMMN",
-      "description": "CMMN file",
-      "role": "Editor",
-      "mimeType": "application/cmmn"
-    },
-    {
       "ext": "form",
       "name": "OperatonModeler.FORM",
       "description": "FORM file",
