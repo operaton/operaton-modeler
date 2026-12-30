@@ -248,7 +248,7 @@ describe('<EngineProfile>', function() {
       const result = getDefaultVersion(ENGINES.OPERATON);
 
       // then
-      expect(result).to.equal('2.1.0');
+      expect(result).to.equal('2.2.0');
     });
 
   });
