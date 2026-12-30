@@ -608,6 +608,7 @@ describe('<BpmnEditor>', function() {
           align: false,
           canvasFocused: true,
           copy: false,
+          duplicate: false,
           defaultCopyCutPaste: false,
           defaultUndoRedo: false,
           dirty: true,
@@ -648,6 +649,113 @@ describe('<BpmnEditor>', function() {
               },
               selection: {
                 get: () => []
+              }
+            }
+          }),
+          stackIdx: 2
+        },
+        __destroy: () => {}
+      });
+
+      const { instance } = await renderEditor(diagramXML, {
+        id: 'editor',
+        cache,
+        onChanged: onChangedSpy,
+        waitForImport: false
+      });
+
+      // when
+      instance.handleChanged();
+
+      // then
+      expect(onChangedSpy).to.have.been.calledOnce;
+    });
+
+
+    it('should disable copy/cut/duplicate when only connections selected', async function() {
+
+      // given
+      const onChangedSpy = spy((state) => {
+
+        // then
+        expect(state).to.include({
+          copy: false,
+          cut: false,
+          duplicate: false
+        });
+      });
+
+      const cache = new Cache();
+
+      cache.add('editor', {
+        cached: {
+          engineProfile: DEFAULT_ENGINE_PROFILE,
+          lastXML: diagramXML,
+          modeler: new BpmnModeler({
+            modules: {
+              clipboard: {
+                isEmpty: () => true
+              },
+              commandStack: {
+                canRedo: () => true,
+                canUndo: () => true,
+                _stackIdx: 1
+              },
+              selection: {
+                get: () => [ { waypoints: [ {}, {} ] } ]
+              }
+            }
+          }),
+          stackIdx: 2
+        },
+        __destroy: () => {}
+      });
+
+      const { instance } = await renderEditor(diagramXML, {
+        id: 'editor',
+        cache,
+        onChanged: onChangedSpy,
+        waitForImport: false
+      });
+
+      // when
+      instance.handleChanged();
+
+      // then
+      expect(onChangedSpy).to.have.been.calledOnce;
+    });
+
+
+    it('should enable copy/cut/duplicate when shapes are selected', async function() {
+
+      // given
+      const onChangedSpy = spy((state) => {
+
+        // then
+        expect(state).to.include({
+          copy: true,
+          cut: true
+        });
+      });
+
+      const cache = new Cache();
+
+      cache.add('editor', {
+        cached: {
+          engineProfile: DEFAULT_ENGINE_PROFILE,
+          lastXML: diagramXML,
+          modeler: new BpmnModeler({
+            modules: {
+              clipboard: {
+                isEmpty: () => true
+              },
+              commandStack: {
+                canRedo: () => true,
+                canUndo: () => true,
+                _stackIdx: 1
+              },
+              selection: {
+                get: () => [ { id: 'shape1' }, { waypoints: [ {}, {} ] } ]
               }
             }
           }),
@@ -830,6 +938,53 @@ describe('<BpmnEditor>', function() {
 
         // when
         instance.handleChanged();
+      });
+
+
+      it('should provide duplicate entry', async function() {
+
+        // given
+        const changedSpy = sinon.spy();
+
+        const { instance } = await renderEditor(diagramXML, {
+          onChanged: changedSpy
+        });
+
+        // when
+        instance.handleChanged();
+
+        // then
+        const state = changedSpy.lastCall.args[0];
+
+        const duplicateEntry = state.editMenu.flat().find(e => e.label === 'Duplicate');
+
+        expect(duplicateEntry).to.include({
+          accelerator: 'CommandOrControl + D',
+          action: 'duplicate'
+        });
+      });
+
+    });
+
+
+    describe('context menu', function() {
+
+      it('should provide copy/cut/paste entries', async function() {
+
+        // given
+        const changedSpy = sinon.spy();
+
+        const { instance } = await renderEditor(diagramXML, {
+          onChanged: changedSpy
+        });
+
+        // when
+        instance.handleChanged();
+
+        // then
+        const { contextMenu } = changedSpy.lastCall.args[0];
+
+        expect(contextMenu.map(e => e.action)).to.eql([ 'copy', 'cut', 'paste' ]);
       });
 
     });
