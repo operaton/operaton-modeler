@@ -161,6 +161,53 @@ describe('Config', function() {
     });
 
 
+    it('should get from .operaton and .camunda', function() {
+
+      // given
+      const file = {
+        path: getAbsolutePath('fixtures/operaton-project/bar.bpmn')
+      };
+
+      const config = new Config({
+        resourcesPaths: [],
+        userPath: 'foo'
+      });
+
+      // when
+      const templates = config.get('bpmn.elementTemplates', file);
+
+      // then
+      expect(templates).to.eql([
+        { id: 'com.foo.Operaton' },
+        { id: 'com.foo.Camunda' }
+      ]);
+    });
+
+
+    it('should get from parent folders, closest first', function() {
+
+      // given
+      const file = {
+        path: getAbsolutePath('fixtures/operaton-project/nested/bar.bpmn')
+      };
+
+      const config = new Config({
+        resourcesPaths: [],
+        userPath: 'foo'
+      });
+
+      // when
+      const templates = config.get('bpmn.elementTemplates', file);
+
+      // then
+      expect(templates).to.eql([
+        { id: 'com.foo.Nested' },
+        { id: 'com.foo.Operaton' },
+        { id: 'com.foo.Camunda' }
+      ]);
+    });
+
+
     it('should NOT throw if new file', function() {
 
       // given

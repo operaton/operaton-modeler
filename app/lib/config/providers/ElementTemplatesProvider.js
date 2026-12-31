@@ -18,6 +18,13 @@ const { globFiles, toPosixPath } = require('../../util/files');
 
 const log = require('../../log')('app:config:element-templates');
 
+/**
+ * Folders next to a diagram and its parent folders that hold local element
+ * templates. `.operaton` is searched first; `.camunda` is kept for projects
+ * created with Camunda Modeler.
+ */
+const LOCAL_FOLDERS = [ '.operaton', '.camunda' ];
+
 
 /**
  * Get element templates.
@@ -41,7 +48,7 @@ class ElementTemplatesProvider {
     const localPaths = file && file.path ? parents(path.dirname(file.path)) : [];
 
     const paths = [
-      ...suffixAll(localPaths, '.camunda'),
+      ...suffixAll(localPaths, LOCAL_FOLDERS),
       ...this._paths
     ];
 
@@ -58,15 +65,15 @@ module.exports = ElementTemplatesProvider;
 // helpers //////////
 
 /**
- * Suffix all paths.
+ * Suffix all paths with each suffix, keeping the order of the paths.
  *
  * @param {Array<string>} paths
- * @param {string} suffix
+ * @param {Array<string>} suffixes
  *
  * @returns {Array<string>}
  */
-function suffixAll(paths, suffix) {
-  return paths.map(p => path.join(p, suffix));
+function suffixAll(paths, suffixes) {
+  return paths.flatMap(p => suffixes.map(suffix => path.join(p, suffix)));
 }
 
 /**
