@@ -18,7 +18,7 @@ import {
   getOpenFileErrorDialog
 } from '../App';
 
-import Flags, { DISABLE_REMOTE_INTERACTION } from '../../util/Flags';
+import Flags, { DISABLE_AUTO_SAVE, DISABLE_REMOTE_INTERACTION } from '../../util/Flags';
 
 import {
   Backend,
@@ -1152,6 +1152,755 @@ describe('<App>', function() {
 
       // then
       expect(staveTabStartSpy).to.have.been.calledWith('saveTab.start');
+    });
+
+  });
+
+
+  describe('auto-save', function() {
+
+    let app,
+        dialog,
+        fileSystem,
+        writeFileSpy;
+
+    beforeEach(function() {
+
+      // given
+      dialog = new Dialog();
+      fileSystem = new FileSystem();
+
+      writeFileSpy = spy(fileSystem, 'writeFile');
+
+      app = (createApp({
+        globals: {
+          dialog,
+          fileSystem
+        }
+      })).app;
+    });
+
+    afterEach(sinon.restore);
+
+
+    it('should auto-save dirty tab with existing path', async function() {
+
+      // given
+      const file = createFile('diagram_1.bpmn');
+      const [ tab ] = await app.openFiles([ file ]);
+
+      // mark as dirty
+      app.state.dirtyTabs = { ...app.setDirty(tab).dirtyTabs };
+
+      // when
+      await app.autoSave(tab);
+
+      // then
+      expect(writeFileSpy).to.have.been.calledOnce;
+    });
+
+
+    it('should NOT auto-save clean tab', async function() {
+
+      // given
+      const file = createFile('diagram_1.bpmn');
+      await app.openFiles([ file ]);
+
+      const { activeTab } = app.state;
+
+      // when
+      await app.autoSave(activeTab);
+
+      // then
+      expect(writeFileSpy).not.to.have.been.called;
+    });
+
+
+    it('should NOT auto-save new tab without path', async function() {
+
+      // given
+      const tab = await app.createDiagram('bpmn');
+
+      // mark as dirty
+      app.state.dirtyTabs = { ...app.setDirty(tab).dirtyTabs };
+
+      // when
+      await app.autoSave(tab);
+
+      // then
+      // Should NOT write file because new files haven't been saved yet
+      expect(writeFileSpy).not.to.have.been.called;
+    });
+
+
+    it('should NOT auto-save empty tab', async function() {
+
+      // given
+      const { activeTab } = app.state;
+
+      // assume
+      expect(app.isEmptyTab(activeTab)).to.be.true;
+
+      // when
+      await app.autoSave(activeTab);
+
+      // then
+      expect(writeFileSpy).not.to.have.been.called;
+    });
+
+
+    it('should auto-save previous tab on tab switch', async function() {
+
+      // given
+      const file1 = createFile('diagram_1.bpmn');
+      const file2 = createFile('diagram_2.bpmn');
+
+      const [ tab1, tab2 ] = await app.openFiles([ file1, file2 ]);
+
+      // switch to tab1 and mark it as dirty
+      await app.selectTab(tab1);
+      app.state.dirtyTabs = { ...app.setDirty(tab1).dirtyTabs };
+
+      // when: switch to tab2
+      await app.selectTab(tab2);
+
+      // then: should have auto-saved tab1
+      expect(writeFileSpy).to.have.been.calledOnce;
+    });
+
+
+    it('should auto-save previous tab on tab show', async function() {
+
+      // given
+      const file1 = createFile('diagram_1.bpmn');
+      const file2 = createFile('diagram_2.bpmn');
+
+      const [ tab1, tab2 ] = await app.openFiles([ file1, file2 ]);
+
+      // show tab1 and mark it as dirty
+      await app.showTab(tab1);
+      app.state.dirtyTabs = { ...app.setDirty(tab1).dirtyTabs };
+
+      // when: show tab2
+      await app.showTab(tab2);
+
+      // then: should have auto-saved tab1
+      expect(writeFileSpy).to.have.been.calledOnce;
+    });
+
+
+    it('should NOT auto-save unsaved tab on tab switch', async function() {
+
+      // given
+      const file1 = createFile('diagram_1.bpmn');
+
+      await app.openFiles([ file1 ]);
+
+      const newTab = await app.createDiagram('bpmn');
+
+      // mark new tab as dirty
+      app.state.dirtyTabs = { ...app.setDirty(newTab).dirtyTabs };
+
+      // when: switch to another tab
+      await app.selectTab(app.state.tabs[0]);
+
+      // then: should NOT have auto-saved new tab
+      expect(writeFileSpy).not.to.have.been.called;
+    });
+
+
+    it('should NOT auto-save discarded tab on close', async function() {
+
+      // given
+      const file = createFile('diagram_1.bpmn');
+      const [ tab ] = await app.openFiles([ file ]);
+
+      // mark as dirty
+      app.setState(app.setDirty(tab));
+      await waitFor(() => expect(app.isDirty(tab)).to.be.true);
+
+      // user chooses to discard the unsaved changes when closing
+      dialog.setShowCloseFileDialogResponse({ button: 'discard' });
+
+      // when
+      await app.closeTab(tab);
+
+      // then: the discarded changes must NOT be written back to the file
+      expect(writeFileSpy).not.to.have.been.called;
+    });
+
+
+    it('should handle auto-save on window blur', async function() {
+
+      // given
+      const file = createFile('diagram_1.bpmn');
+      const [ tab ] = await app.openFiles([ file ]);
+
+      // mark as dirty
+      app.state.dirtyTabs = { ...app.setDirty(tab).dirtyTabs };
+
+      // when
+      await app.triggerAction('window-blurred');
+
+      // then
+      expect(writeFileSpy).to.have.been.calledOnce;
+    });
+
+
+    describe('<disable-auto-save> flag', function() {
+
+      beforeEach(function() {
+        app = (createApp({
+          flags: {
+            [ DISABLE_REMOTE_INTERACTION ]: true,
+            [ DISABLE_AUTO_SAVE ]: true
+          },
+          globals: {
+            dialog,
+            fileSystem
+          }
+        })).app;
+      });
+
+
+      it('should NOT auto-save on window blur', async function() {
+
+        // given
+        const file = createFile('diagram_1.bpmn');
+        const [ tab ] = await app.openFiles([ file ]);
+
+        app.state.dirtyTabs = { ...app.setDirty(tab).dirtyTabs };
+
+        // when
+        await app.triggerAction('window-blurred');
+
+        // then
+        expect(writeFileSpy).not.to.have.been.called;
+      });
+
+
+      it('should NOT auto-save previous tab on tab switch', async function() {
+
+        // given
+        const file1 = createFile('diagram_1.bpmn');
+        const file2 = createFile('diagram_2.bpmn');
+
+        const [ tab1, tab2 ] = await app.openFiles([ file1, file2 ]);
+
+        await app.selectTab(tab1);
+
+        app.state.dirtyTabs = { ...app.setDirty(tab1).dirtyTabs };
+
+        // when
+        await app.selectTab(tab2);
+
+        // then
+        expect(writeFileSpy).not.to.have.been.called;
+      });
+
+
+      it('should still save on explicit save', async function() {
+
+        // given
+        const file = createFile('diagram_1.bpmn');
+        const [ tab ] = await app.openFiles([ file ]);
+
+        app.state.dirtyTabs = { ...app.setDirty(tab).dirtyTabs };
+
+        // when
+        await app.triggerAction('save');
+
+        // then
+        expect(writeFileSpy).to.have.been.calledOnce;
+      });
+
+    });
+
+
+    it('should NOT auto-save on window blur while a dialog is open', async function() {
+
+      // given
+      const file = createFile('diagram_1.bpmn');
+      const [ tab ] = await app.openFiles([ file ]);
+
+      // mark as dirty
+      app.setState(app.setDirty(tab));
+      await waitFor(() => expect(app.isDirty(tab)).to.be.true);
+
+      // a dialog opened by the app is blurring the window
+      dialog.isDialogOpen = () => true;
+
+      // when
+      await app.triggerAction('window-blurred');
+
+      // then
+      expect(writeFileSpy).not.to.have.been.called;
+    });
+
+
+    it('should show notification on auto-save error', async function() {
+
+      // given
+      const file = createFile('diagram_1.bpmn');
+      const [ tab ] = await app.openFiles([ file ]);
+
+      // mark as dirty
+      app.state.dirtyTabs = { ...app.setDirty(tab).dirtyTabs };
+
+      const err = new Error('write failed');
+      fileSystem.setWriteFileResponse(Promise.reject(err));
+
+      const displayNotificationSpy = spy(app, 'displayNotification');
+
+      // when
+      await app.autoSave(tab);
+
+      // then
+      expect(displayNotificationSpy).to.have.been.calledOnce;
+      expect(displayNotificationSpy).to.have.been.calledWithMatch({
+        type: 'error',
+        title: 'Auto-save failed'
+      });
+    });
+
+  });
+
+
+  describe('auto-save - external changes', function() {
+
+    const FILE_CHANGED = 'FILE_CHANGED';
+
+    let app,
+        dialog,
+        disk,
+        fileSystem,
+        displayNotificationSpy,
+        showSpy,
+        writeFileSpy;
+
+    beforeEach(function() {
+
+      // a minimal file system that refuses an <ifUnchanged> write
+      // once the file on disk is no longer the revision written last
+      disk = {};
+
+      let revision = 0;
+
+      function store(path, contents) {
+        disk[path] = {
+          contents,
+          hash: `rev-${ ++revision }`,
+          lastModified: revision
+        };
+
+        return describeFile(path);
+      }
+
+      function describeFile(path) {
+        return {
+          ...disk[path],
+          name: path,
+          path
+        };
+      }
+
+      fileSystem = new FileSystem({
+        readFile(path) {
+          return Promise.resolve(describeFile(path));
+        },
+
+        readFileStats(file) {
+          const { hash, lastModified } = disk[file.path] || { lastModified: 0 };
+
+          return Promise.resolve({ ...file, hash, lastModified });
+        },
+
+        writeFile(path, file, options = {}) {
+
+          if (options.ifUnchanged && (!disk[path] || disk[path].hash !== file.hash)) {
+            return Promise.reject({
+              code: FILE_CHANGED,
+              message: `File "${ path }" was changed on disk`
+            });
+          }
+
+          return Promise.resolve(store(path, file.contents));
+        }
+      });
+
+      fileSystem.store = store;
+
+      writeFileSpy = spy(fileSystem, 'writeFile');
+
+      dialog = new Dialog();
+      showSpy = spy(dialog, 'show');
+
+      app = (createApp({
+        globals: {
+          dialog,
+          fileSystem
+        }
+      })).app;
+
+      displayNotificationSpy = spy(app, 'displayNotification');
+    });
+
+    afterEach(sinon.restore);
+
+
+    async function openFiles(...names) {
+      const files = names.map(name => fileSystem.store(name, 'LOCAL'));
+
+      return app.openFiles(files);
+    }
+
+    async function makeDirty(tab) {
+      app.handleTabChanged(tab, { dirty: true });
+
+      await waitFor(() => expect(app.isDirty(tab)).to.be.true);
+    }
+
+    function changeExternally(tab) {
+      fileSystem.store(tab.file.path, 'EXTERNAL');
+    }
+
+    function findTab(name) {
+      return app.state.tabs.find(t => t.file.path === name);
+    }
+
+    function expectAutoSaveSkipped() {
+      expect(displayNotificationSpy).to.have.been.calledWithMatch({
+        type: 'warning',
+        title: 'Auto-save skipped'
+      });
+    }
+
+
+    describe('before window blur', function() {
+
+      let tab;
+
+      beforeEach(async function() {
+
+        // given
+        [ tab ] = await openFiles('diagram_1.bpmn');
+
+        await makeDirty(tab);
+
+        changeExternally(tab);
+
+        // when
+        app.triggerAction('window-blurred');
+
+        await waitFor(expectAutoSaveSkipped);
+      });
+
+
+      it('should keep external change and local changes', function() {
+
+        // then
+        expect(writeFileSpy).to.have.been.calledOnce;
+        expect(writeFileSpy.firstCall.args[2]).to.include({ ifUnchanged: true });
+
+        expect(disk['diagram_1.bpmn'].contents).to.eql('EXTERNAL');
+        expect(app.isDirty(tab)).to.be.true;
+      });
+
+
+      it('should reload on focus', async function() {
+
+        // given
+        dialog.setShowResponse({ button: 'ok' });
+
+        // when
+        app.triggerAction('window-focused');
+
+        // then
+        await waitFor(() => {
+          expect(findTab('diagram_1.bpmn').file.contents).to.eql('EXTERNAL');
+        });
+
+        const reloadedTab = findTab('diagram_1.bpmn');
+
+        expect(showSpy).to.have.been.calledOnce;
+        expect(app.isDirty(reloadedTab)).to.be.false;
+        expect(app.isUnsaved(reloadedTab)).to.be.false;
+
+        expect(disk['diagram_1.bpmn'].contents).to.eql('EXTERNAL');
+      });
+
+
+      it('should keep local changes on focus', async function() {
+
+        // given
+        dialog.setShowResponse({ button: 'cancel' });
+
+        // when
+        app.triggerAction('window-focused');
+
+        // then
+        await waitFor(() => {
+          expect(app.isUnsaved(findTab('diagram_1.bpmn'))).to.be.true;
+        });
+
+        const keptTab = findTab('diagram_1.bpmn');
+
+        expect(showSpy).to.have.been.calledOnce;
+        expect(keptTab.file.contents).to.eql('LOCAL');
+        expect(app.isDirty(keptTab)).to.be.true;
+
+        // when: leaving the application again
+        app.triggerAction('window-blurred');
+
+        // then: the external change is still not overwritten
+        expect(writeFileSpy).to.have.been.calledOnce;
+        expect(disk['diagram_1.bpmn'].contents).to.eql('EXTERNAL');
+      });
+
+    });
+
+
+    describe('before tab switch', function() {
+
+      let tab1, tab2;
+
+      beforeEach(async function() {
+
+        // given
+        [ tab1, tab2 ] = await openFiles('diagram_1.bpmn', 'diagram_2.bpmn');
+
+        await app.selectTab(tab1);
+
+        await makeDirty(tab1);
+
+        changeExternally(tab1);
+
+        // when
+        await app.selectTab(tab2);
+
+        await waitFor(expectAutoSaveSkipped);
+      });
+
+
+      it('should keep external change and local changes', function() {
+
+        // then
+        expect(writeFileSpy).to.have.been.calledOnce;
+        expect(writeFileSpy.firstCall.args[0]).to.eql('diagram_1.bpmn');
+
+        expect(disk['diagram_1.bpmn'].contents).to.eql('EXTERNAL');
+        expect(app.isDirty(tab1)).to.be.true;
+
+        // switching to an unchanged tab does not prompt
+        expect(showSpy).not.to.have.been.called;
+      });
+
+
+      it('should reload on re-activation', async function() {
+
+        // given
+        dialog.setShowResponse({ button: 'ok' });
+
+        // when
+        await app.selectTab(findTab('diagram_1.bpmn'));
+
+        // then
+        await waitFor(() => {
+          expect(app.state.activeTab.file.contents).to.eql('EXTERNAL');
+        });
+
+        expect(showSpy).to.have.been.calledOnce;
+        expect(app.isDirty(app.state.activeTab)).to.be.false;
+
+        expect(writeFileSpy).to.have.been.calledOnce;
+        expect(disk['diagram_1.bpmn'].contents).to.eql('EXTERNAL');
+      });
+
+
+      it('should keep local changes on re-activation', async function() {
+
+        // given
+        dialog.setShowResponse({ button: 'cancel' });
+
+        // when
+        await app.selectTab(findTab('diagram_1.bpmn'));
+
+        // then
+        await waitFor(() => {
+          expect(app.isUnsaved(app.state.activeTab)).to.be.true;
+        });
+
+        expect(showSpy).to.have.been.calledOnce;
+        expect(app.state.activeTab.file.contents).to.eql('LOCAL');
+        expect(app.isDirty(app.state.activeTab)).to.be.true;
+
+        // when: switching away again
+        await app.selectTab(findTab('diagram_2.bpmn'));
+
+        // then: the external change is still not overwritten
+        expect(writeFileSpy).to.have.been.calledOnce;
+        expect(disk['diagram_1.bpmn'].contents).to.eql('EXTERNAL');
+      });
+
+    });
+
+
+    it('should NOT auto-save deleted file', async function() {
+
+      // given
+      const [ tab ] = await openFiles('diagram_1.bpmn');
+
+      await makeDirty(tab);
+
+      delete disk['diagram_1.bpmn'];
+
+      // when
+      const result = await app.autoSave(tab);
+
+      // then
+      expect(result).to.be.false;
+      expectAutoSaveSkipped();
+
+      expect(disk).not.to.have.property('diagram_1.bpmn');
+      expect(app.isDirty(tab)).to.be.true;
+    });
+
+
+    it('should keep tab dirty if changed during delayed save', async function() {
+
+      // given
+      const [ tab ] = await openFiles('diagram_1.bpmn');
+
+      await makeDirty(tab);
+
+      const write = pDefer();
+
+      writeFileSpy.restore();
+
+      const writeFile = fileSystem.writeFile;
+
+      const writeFileStub = sinon.stub(fileSystem, 'writeFile').callsFake((...args) => {
+        return write.promise.then(() => writeFile.apply(fileSystem, args));
+      });
+
+      // when: save is delayed...
+      const saved = app.autoSave(tab);
+
+      await waitFor(() => expect(writeFileStub).to.have.been.calledOnce);
+
+      // ...while the user keeps editing
+      app.handleTabChanged(tab, { dirty: true });
+
+      write.resolve();
+
+      await saved;
+
+      // then
+      expect(disk['diagram_1.bpmn'].contents).to.eql('CONTENTS');
+      expect(app.isDirty(tab)).to.be.true;
+    });
+
+
+    it('should mark tab clean if NOT changed during save', async function() {
+
+      // given
+      const [ tab ] = await openFiles('diagram_1.bpmn');
+
+      await makeDirty(tab);
+
+      // when
+      await app.autoSave(tab);
+
+      // then
+      await waitFor(() => expect(app.isDirty(tab)).to.be.false);
+    });
+
+
+    it('should serialize overlapping saves of the same file', async function() {
+
+      // given
+      const [ tab ] = await openFiles('diagram_1.bpmn');
+
+      await makeDirty(tab);
+
+      const firstWrite = pDefer();
+
+      writeFileSpy.restore();
+
+      const writeFile = fileSystem.writeFile;
+
+      let calls = 0;
+
+      const writeFileStub = sinon.stub(fileSystem, 'writeFile').callsFake((...args) => {
+        const delay = ++calls === 1 ? firstWrite.promise : Promise.resolve();
+
+        return delay.then(() => writeFile.apply(fileSystem, args));
+      });
+
+      // when
+      const firstSave = app.autoSave(tab);
+
+      await waitFor(() => expect(writeFileStub).to.have.been.calledOnce);
+
+      app.handleTabChanged(tab, { dirty: true });
+
+      await waitFor(() => expect(app.isDirty(tab)).to.be.true);
+
+      const secondSave = app.autoSave(tab);
+
+      // then: second save waits for the first one
+      await new Promise(resolve => setTimeout(resolve, 50));
+
+      expect(writeFileStub).to.have.been.calledOnce;
+
+      firstWrite.resolve();
+
+      const [ firstResult, secondResult ] = await Promise.all([ firstSave, secondSave ]);
+
+      // and: second save is based on the revision written by the first one,
+      // so it is not mistaken for an external change
+      expect(writeFileStub).to.have.been.calledTwice;
+      expect(firstResult).to.equal(tab);
+      expect(secondResult).to.equal(tab);
+
+      expect(displayNotificationSpy).not.to.have.been.called;
+
+      await waitFor(() => expect(app.isDirty(tab)).to.be.false);
+    });
+
+
+    it('should check for external changes after pending save completed', async function() {
+
+      // given
+      const [ tab ] = await openFiles('diagram_1.bpmn');
+
+      await makeDirty(tab);
+
+      const write = pDefer();
+
+      writeFileSpy.restore();
+
+      const writeFile = fileSystem.writeFile;
+
+      const writeFileStub = sinon.stub(fileSystem, 'writeFile').callsFake((...args) => {
+        return writeFile.apply(fileSystem, args).then(result => write.promise.then(() => result));
+      });
+
+      // when: file is written, but the save did not complete yet...
+      const saved = app.autoSave(tab);
+
+      await waitFor(() => expect(writeFileStub).to.have.been.calledOnce);
+
+      // ...as the application is focused
+      const checked = app.checkFileChanged(tab);
+
+      write.resolve();
+
+      await Promise.all([ saved, checked ]);
+
+      // then: our own write is not taken for an external change
+      expect(showSpy).not.to.have.been.called;
+      expect(tab.file.contents).to.eql('CONTENTS');
     });
 
   });
@@ -2423,7 +3172,7 @@ describe('<App>', function() {
     });
 
 
-    it('should notify if content changed', async function() {
+    it('should reload without notifying if not dirty', async function() {
 
       // given
       const showSpy = spy(_ => {
@@ -2446,6 +3195,129 @@ describe('<App>', function() {
       const openedTabs = await app.openFiles([ file1, file2 ]);
 
       const tab = openedTabs[0];
+
+      const lastModified = Date.now();
+
+      updateFileStats(tab.file, { lastModified }, fileSystem);
+
+      // when
+      const updatedTab = await app.checkFileChanged(tab);
+
+      // then
+      expect(showSpy).to.not.have.been.called;
+      expect(readFileSpy).to.have.been.called;
+
+      await waitFor(() => {
+        expect(updatedTab).to.eql(app.findOpenTab(file1));
+      });
+
+      expect(updatedTab.file.contents).to.eql(NEW_FILE_CONTENTS);
+
+      // TODO(nikku): fix test suite and properly pass last modified
+      // expect(updatedTab.file.lastModified).to.eql(lastModified);
+
+      expect(app.isUnsaved(updatedTab)).to.be.false;
+    });
+
+
+    it('should reset the editor cache when reloading a background tab', async function() {
+
+      // given
+      const cache = new Cache();
+
+      const destroySpy = sinon.spy(cache, 'destroy');
+
+      const { app } = createApp({
+        cache,
+        globals: {
+          fileSystem
+        }
+      });
+
+      // file2 is opened last, so file1's tab stays in the background
+      const openedTabs = await app.openFiles([ file1, file2 ]);
+
+      const backgroundTab = openedTabs[0];
+
+      const lastModified = Date.now();
+
+      updateFileStats(backgroundTab.file, { lastModified }, fileSystem);
+
+      // when
+      const updatedTab = await app.checkFileChanged(backgroundTab);
+
+      // then
+      // the stale cache is dropped so the tab re-imports the external contents
+      // once it is re-activated
+      expect(destroySpy).to.have.been.calledWith(backgroundTab.id);
+
+      expect(updatedTab.file.contents).to.eql(NEW_FILE_CONTENTS);
+      expect(app.isUnsaved(updatedTab)).to.be.false;
+    });
+
+
+    it('should NOT reset the editor cache when reloading the active tab', async function() {
+
+      // given
+      const cache = new Cache();
+
+      const { app } = createApp({
+        cache,
+        globals: {
+          fileSystem
+        }
+      });
+
+      const openedTabs = await app.openFiles([ file1, file2 ]);
+
+      const tab = openedTabs[0];
+
+      // make file1's tab the active one
+      await app.showTab(tab);
+
+      const destroySpy = sinon.spy(cache, 'destroy');
+
+      const lastModified = Date.now();
+
+      updateFileStats(tab.file, { lastModified }, fileSystem);
+
+      // when
+      await app.checkFileChanged(tab);
+
+      // then
+      // the active tab stays mounted and re-imports through its update cycle,
+      // so its live cache must be kept
+      expect(destroySpy).not.to.have.been.called;
+    });
+
+
+    it('should notify if content changed and tab is dirty', async function() {
+
+      // given
+      const showSpy = spy(_ => {
+        return {
+          button: 'ok'
+        };
+      });
+
+      const dialog = new Dialog({
+        show: showSpy
+      });
+
+      const { app } = createApp({
+        globals: {
+          dialog,
+          fileSystem
+        }
+      });
+
+      const openedTabs = await app.openFiles([ file1, file2 ]);
+
+      const tab = openedTabs[0];
+
+      app.setState(app.setDirty(tab));
+
+      await waitFor(() => expect(app.isDirty(tab)).to.be.true);
 
       const lastModified = Date.now();
 
@@ -2554,6 +3426,10 @@ describe('<App>', function() {
 
       const tab = openedTabs[0];
 
+      app.setState(app.setDirty(tab));
+
+      await waitFor(() => expect(app.isDirty(tab)).to.be.true);
+
       const lastModified = Date.now();
 
       updateFileStats(tab.file, { lastModified }, fileSystem);
@@ -2594,6 +3470,49 @@ describe('<App>', function() {
 
       // then
       expect(checkFileChangedSpy).to.have.been.calledOnce;
+    });
+
+
+    it('should check for changes on window focus', async function() {
+
+      // given
+      const { app } = createApp({
+        globals: { fileSystem }
+      });
+
+      await app.openFiles([ file1 ]);
+
+      const checkFileChangedSpy = spy(app, 'checkFileChanged');
+
+      // when
+      await app.triggerAction('window-focused');
+
+      // then
+      expect(checkFileChangedSpy).to.have.been.called;
+    });
+
+
+    it('should NOT check for changes on window focus while a dialog is open', async function() {
+
+      // given
+      const dialog = new Dialog();
+
+      const { app } = createApp({
+        globals: { dialog, fileSystem }
+      });
+
+      await app.openFiles([ file1 ]);
+
+      const checkFileChangedSpy = spy(app, 'checkFileChanged');
+
+      // a dialog opened by the app is (re-)focusing the window
+      dialog.isDialogOpen = () => true;
+
+      // when
+      await app.triggerAction('window-focused');
+
+      // then
+      expect(checkFileChangedSpy).to.not.have.been.called;
     });
 
   });

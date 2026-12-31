@@ -14,6 +14,7 @@ const fs = require('fs'),
       os = require('os');
 
 const {
+  FILE_CHANGED,
   readFile,
   readFileStats,
   writeFile
@@ -116,6 +117,39 @@ describe('FileSystem', function() {
     });
 
 
+    it('should set hash', function() {
+
+      // given
+      const fooPath = getTestFilePath('foo.file');
+
+      const writtenFile = writeFile(fooPath, { contents: 'foo' });
+
+      // when
+      const file = readFile(fooPath);
+
+      // then
+      expect(file.hash).to.be.a('string');
+      expect(file.hash).to.eql(writtenFile.hash);
+    });
+
+
+    it('should set hash (encoding=false)', function() {
+
+      // given
+      const fooPath = getTestFilePath('foo.file');
+
+      const writtenFile = writeFile(fooPath, { contents: 'foo' });
+
+      // when
+      const file = readFile(fooPath, {
+        encoding: false
+      });
+
+      // then
+      expect(file.hash).to.eql(writtenFile.hash);
+    });
+
+
     it('should throw an error', function() {
 
       // given
@@ -161,6 +195,38 @@ describe('FileSystem', function() {
 
       // then
       expect(fileStats).to.have.property('lastModified').eql(0);
+    });
+
+
+    it('hash', function() {
+
+      // given
+      const fooPath = getTestFilePath('foo.file');
+
+      const file = writeFile(fooPath, { contents: 'foo' });
+
+      fs.writeFileSync(fooPath, 'bar');
+
+      // when
+      const fileStats = readFileStats(file);
+
+      // then
+      expect(fileStats.hash).to.be.a('string');
+      expect(fileStats.hash).not.to.eql(file.hash);
+      expect(fileStats.contents).to.eql('foo');
+    });
+
+
+    it('hash = undefined (file not found)', function() {
+
+      // given
+      const file = { path: `${ os.tmpdir() }/modeler_missing.file`, hash: 'abc' };
+
+      // when
+      const fileStats = readFileStats(file);
+
+      // then
+      expect(fileStats.hash).not.to.exist;
     });
 
   });
@@ -275,6 +341,157 @@ describe('FileSystem', function() {
 
         done();
       }, 100);
+
+    });
+
+
+    describe('ifUnchanged', function() {
+
+      it('should write unchanged file', function() {
+
+        // given
+        const fooPath = getTestFilePath('foo.file');
+
+        const file = writeFile(fooPath, { contents: 'foo' });
+
+        // when
+        const newFile = writeFile(fooPath, { ...file, contents: 'bar' }, {
+          ifUnchanged: true
+        });
+
+        // then
+        expect(readFile(fooPath).contents).to.eql('bar');
+        expect(newFile.hash).to.eql(readFile(fooPath).hash);
+      });
+
+
+      it('should write touched file with unchanged contents', function() {
+
+        // given
+        const fooPath = getTestFilePath('foo.file');
+
+        const file = writeFile(fooPath, { contents: 'foo' });
+
+        const later = new Date(file.lastModified + 5000);
+
+        fs.utimesSync(fooPath, later, later);
+
+        // when
+        writeFile(fooPath, { ...file, contents: 'bar' }, {
+          ifUnchanged: true
+        });
+
+        // then
+        expect(readFile(fooPath).contents).to.eql('bar');
+      });
+
+
+      it('should NOT write changed file', function() {
+
+        // given
+        const fooPath = getTestFilePath('foo.file');
+
+        const file = writeFile(fooPath, { contents: 'foo' });
+
+        fs.writeFileSync(fooPath, 'external');
+
+        // when
+        const write = () => writeFile(fooPath, { ...file, contents: 'bar' }, {
+          ifUnchanged: true
+        });
+
+        // then
+        expect(write).to.throw().with.property('code', FILE_CHANGED);
+
+        expect(readFile(fooPath).contents).to.eql('external');
+      });
+
+
+      it('should NOT write file replaced with older modification time', function() {
+
+        // given
+        const fooPath = getTestFilePath('foo.file');
+
+        const file = writeFile(fooPath, { contents: 'foo' });
+
+        fs.writeFileSync(fooPath, 'external');
+
+        const earlier = new Date(file.lastModified - 60000);
+
+        fs.utimesSync(fooPath, earlier, earlier);
+
+        // when
+        const write = () => writeFile(fooPath, { ...file, contents: 'bar' }, {
+          ifUnchanged: true
+        });
+
+        // then
+        expect(write).to.throw().with.property('code', FILE_CHANGED);
+
+        expect(readFile(fooPath).contents).to.eql('external');
+      });
+
+
+      it('should NOT write deleted file', function() {
+
+        // given
+        const fooPath = getTestFilePath('foo.file');
+
+        const file = writeFile(fooPath, { contents: 'foo' });
+
+        fs.unlinkSync(fooPath);
+
+        // when
+        const write = () => writeFile(fooPath, { ...file, contents: 'bar' }, {
+          ifUnchanged: true
+        });
+
+        // then
+        expect(write).to.throw().with.property('code', FILE_CHANGED);
+
+        expect(fs.existsSync(fooPath)).to.be.false;
+
+        // recreate so cleanup works
+        fs.writeFileSync(fooPath, '');
+      });
+
+
+      it('should compare lastModified if hash is unknown', function() {
+
+        // given
+        const fooPath = getTestFilePath('foo.file');
+
+        const { lastModified } = writeFile(fooPath, { contents: 'foo' });
+
+        // when
+        writeFile(fooPath, { contents: 'bar', lastModified }, {
+          ifUnchanged: true
+        });
+
+        const write = () => writeFile(fooPath, { contents: 'baz', lastModified: lastModified - 60000 }, {
+          ifUnchanged: true
+        });
+
+        // then
+        expect(readFile(fooPath).contents).to.eql('bar');
+        expect(write).to.throw().with.property('code', FILE_CHANGED);
+      });
+
+      it('should write regardless of changes by default', function() {
+
+        // given
+        const fooPath = getTestFilePath('foo.file');
+
+        const file = writeFile(fooPath, { contents: 'foo' });
+
+        fs.writeFileSync(fooPath, 'external');
+
+        // when
+        writeFile(fooPath, { ...file, contents: 'bar' });
+
+        // then
+        expect(readFile(fooPath).contents).to.eql('bar');
+      });
 
     });
 
