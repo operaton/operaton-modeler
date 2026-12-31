@@ -1,7 +1,7 @@
 {
   "name": "operaton-modeler",
   "version": "1.0.0",
-  "description": "Operaton Modeler for BPMN, DMN and CMMN, based on bpmn.io",
+  "description": "Operaton Modeler for BPMN, DMN and Forms, based on bpmn.io",
   "private": true,
   "main": "prod.js",
   "author": {

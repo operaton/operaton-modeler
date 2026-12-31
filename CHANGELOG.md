@@ -15,6 +15,8 @@ The first Operaton Modeler release is being prepared. It has not been published.
 * Added Operaton CMMN namespace support, including legacy Camunda imports and save/reopen verification.
 * Fixed Electron 44 opening files in an already running application.
 * Indicated linting errors in the deployment and start-instance overlays, with a link to the linting panel (ported from Camunda Modeler 5.48).
+* Added auto-save of previously saved files when switching tabs or leaving the application; app dialogs and discarded changes are not auto-saved (ported from Camunda Modeler 5.44 and follow-up fixes). Start the modeler with `--disable-auto-save` to turn it off. Auto-save never overwrites a file that was changed, replaced or deleted outside of the modeler: it keeps the unsaved changes and the reload prompt resolves the conflict. Saves of the same file run one after another, and a save that completes after further edits keeps the tab marked as changed.
+* Files changed outside the modeler are now reloaded without prompting if the tab has no unsaved changes; background tabs pick up the new contents when re-activated (ported from Camunda Modeler 5.44).
 * Updated the forum and privacy-policy links to Operaton.
 * Updated bpmn-io libraries to fix the published moddle-xml, dmn-js and form-js security advisories: `dmn-js` 18.2, `camunda-dmn-js` 4.1, `@bpmn-io/form-js` 1.26, `bpmn-moddle` 10.4 and `dmn-moddle` 12.3 (`moddle-xml` 13). The legacy CMMN editor still bundles `moddle-xml` 7.5, as `cmmn-moddle` has no maintained release.
 * Updated `camunda-bpmn-js` to 5.41, `bpmn-js-properties-panel` to 5.65, `@bpmn-io/properties-panel` to 3.62, `bpmn-js-element-templates` to 2.44, `@camunda/linting` to 4.4, `camunda-bpmn-moddle` to 8 and `zeebe-bpmn-moddle` to 2, matching Camunda Modeler 5.52.
@@ -27,6 +29,7 @@ The first Operaton Modeler release is being prepared. It has not been published.
 * Applied the Camunda 7 lint rules to Operaton BPMN diagrams, which were linted with the generic correctness rules only. Missing history time to live is reported again.
 * Updated `glob` to 15 and the transitive `es-toolkit`, `fast-xml-parser`, `minimatch`, `semver` and `ua-parser-js` to fix newly published security advisories; production dependencies are audit-clean again.
 * Added `.operaton/element-templates` as the local element templates folder of a project; `.camunda/element-templates` is still read.
+* Stopped registering `.cmmn` files with the operating system, as the CMMN editor is disabled by default, and named the Operaton Modeler in the bundled support and plugin READMEs.
 
 ## Upstream release history
 
