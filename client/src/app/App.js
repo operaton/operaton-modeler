@@ -86,6 +86,10 @@ export const EMPTY_TAB = {
 
 const ENCODING_UTF8 = 'utf8';
 
+// error code of a write refused because the file changed on disk,
+// cf. `ifUnchanged` option of the file system's writeFile
+const FILE_CHANGED = 'FILE_CHANGED';
+
 const FILTER_ALL_EXTENSIONS = {
   name: 'All Files',
   extensions: [ '*' ]
@@ -153,6 +157,12 @@ export class App extends PureComponent {
     });
 
     this.tabRef = React.createRef();
+
+    // pending saves per file path, cf. App#queueSave
+    this.saveQueues = {};
+
+    // number of changes reported per tab, cf. App#getTabChangeCount
+    this.tabChangeCounts = {};
 
     const userPlugins = this.getPlugins('client');
 
@@ -291,6 +301,10 @@ export class App extends PureComponent {
 
     const fileSystem = this.getGlobal('fileSystem');
 
+    // let pending saves of the file complete first; they update the revision
+    // of the tab and must not be mistaken for an external change
+    await this.whenSaved(tab.file && tab.file.path);
+
     const {
       file
     } = tab;
@@ -303,11 +317,23 @@ export class App extends PureComponent {
     }
 
     const {
+      hash,
       lastModified
     } = await fileSystem.readFileStats(file);
 
-    // skip unchanged
-    if (!(lastModified > tabLastModified)) {
+    // skip deleted
+    if (!lastModified) {
+      return tab;
+    }
+
+    // skip unchanged; the content hash is authoritative if known, so a merely
+    // touched file is no change and a replaced file is one, even if it carries
+    // an older modification time
+    const changed = (hash && file.hash)
+      ? hash !== file.hash
+      : lastModified > tabLastModified;
+
+    if (!changed) {
       return tab;
     }
 
@@ -332,6 +358,7 @@ export class App extends PureComponent {
       return this.updateTab(tab, {
         file: {
           ...file,
+          hash,
           lastModified
         }
       }, this.setUnsaved(tab, true));
@@ -361,9 +388,10 @@ export class App extends PureComponent {
       this.props.cache.destroy(tab.id);
     }
 
+    // the tab shows the file contents again, local changes are discarded
     return this.updateTab(tab, {
       file
-    });
+    }, this.setDirty(tab, false));
   }
 
   /**
@@ -458,10 +486,12 @@ export class App extends PureComponent {
     // auto-save the previously active tab when switching (async, non-blocking)
     if (autoSavePreviousTab && activeTab !== tab && this.shouldAutoSave(activeTab)) {
 
+      const changeCount = this.getTabChangeCount(activeTab);
+
       const contents = await this.getActiveTabContents();
 
       // asynchronously invoke save
-      this.autoSaveWithContents(activeTab, contents).catch(err => {
+      this.autoSaveWithContents(activeTab, contents, { changeCount }).catch(err => {
 
         // should never happen; auto-safe is fail-safe
         this.handleError(err);
@@ -1073,6 +1103,13 @@ export class App extends PureComponent {
       dirtyState = this.setDirty(activeTab, properties.dirty);
     }
 
+    // the editor reports itself dirty relative to the contents it last handed
+    // out for saving; count these reports so a save that completes later can
+    // tell whether the tab changed in the meantime, cf. App#tabSaved
+    if (properties.dirty) {
+      this.tabChangeCounts[activeTab.id] = this.getTabChangeCount(activeTab) + 1;
+    }
+
     this.setState({
       ...dirtyState,
       tabState: {
@@ -1191,7 +1228,37 @@ export class App extends PureComponent {
     };
   }
 
-  tabSaved(tab, newFile) {
+  /**
+   * Return the number of changes reported for the given tab so far.
+   *
+   * Take it right before retrieving the contents to save and hand it to
+   * App#tabSaved, which keeps the tab dirty if further changes were reported
+   * while the save was in progress.
+   *
+   * @param {Tab} tab
+   *
+   * @return {number}
+   */
+  getTabChangeCount(tab) {
+    return this.tabChangeCounts[tab.id] || 0;
+  }
+
+  /**
+   * Mark a tab as saved.
+   *
+   * @param {Tab} tab
+   * @param {File} newFile - the file as written
+   * @param {Object} [options]
+   * @param {number} [options.changeCount] - App#getTabChangeCount at the time the
+   * saved contents were retrieved; if the tab changed since, it stays dirty
+   *
+   * @return {Tab}
+   */
+  tabSaved(tab, newFile, options = {}) {
+
+    const {
+      changeCount
+    } = options;
 
     const {
       tabs
@@ -1199,7 +1266,12 @@ export class App extends PureComponent {
 
     tab.file = newFile;
 
-    const dirtyState = this.setDirty(tab, false);
+    const changedSince = (
+      typeof changeCount === 'number' &&
+      changeCount !== this.getTabChangeCount(tab)
+    );
+
+    const dirtyState = this.setDirty(tab, changedSince && this.isDirty(tab));
     const unsavedState = this.setUnsaved(tab, false);
 
     this.setState({
@@ -1574,6 +1646,8 @@ export class App extends PureComponent {
    * @param {File} options.originalFile
    * @param {string} options.savePath
    * @param {string} options.saveType
+   * @param {boolean} [options.ifUnchanged=false] - only write if the file on disk
+   * still is the revision of `originalFile`; fail with code `FILE_CHANGED` otherwise
    * @param {string} contents
    *
    * @returns {File} saved file.
@@ -1582,6 +1656,7 @@ export class App extends PureComponent {
 
     const {
       encoding,
+      ifUnchanged = false,
       originalFile,
       savePath,
       saveType
@@ -1594,9 +1669,50 @@ export class App extends PureComponent {
       contents
     }, {
       encoding,
-      fileType: saveType
+      fileType: saveType,
+      ...(ifUnchanged ? { ifUnchanged } : {})
     });
 
+  }
+
+  /**
+   * Resolve once all saves of the given file path queued so far completed.
+   *
+   * @param {string} [filePath]
+   *
+   * @return {Promise<Void>}
+   */
+  whenSaved(filePath) {
+    return (filePath && this.saveQueues[filePath]) || Promise.resolve();
+  }
+
+  /**
+   * Run a save of the given file path after all saves of that path queued
+   * before it completed, so saves of the same file never overlap and complete
+   * in the order they were triggered.
+   *
+   * @param {string} filePath
+   * @param {Function} fn - performs the save, returns a promise
+   *
+   * @return {Promise<any>} result of fn
+   */
+  queueSave(filePath, fn) {
+
+    const previous = this.saveQueues[filePath] || Promise.resolve();
+
+    const result = previous.then(fn);
+
+    const done = result.catch(() => {});
+
+    this.saveQueues[filePath] = done;
+
+    done.then(() => {
+      if (this.saveQueues[filePath] === done) {
+        delete this.saveQueues[filePath];
+      }
+    });
+
+    return result;
   }
 
 
@@ -1679,11 +1795,15 @@ export class App extends PureComponent {
           return false;
         }
 
+        const changeCount = this.getTabChangeCount(tab);
+
         const contents = await this.getActiveTabContents();
 
-        const savedFile = await this.saveTabAsFile(saveOptions, contents);
+        return await this.queueSave(saveOptions.savePath, async () => {
+          const savedFile = await this.saveTabAsFile(saveOptions, contents);
 
-        return this.tabSaved(tab, savedFile);
+          return this.tabSaved(tab, savedFile, { changeCount });
+        });
       } catch (err) {
 
         const { button } = await this.askForSaveRetry(tab, err, getSaveFileErrorDialog);
@@ -1741,9 +1861,11 @@ export class App extends PureComponent {
       throw new Error('cannot auto-save non-active tab');
     }
 
+    const changeCount = this.getTabChangeCount(tab);
+
     const contents = await this.getActiveTabContents();
 
-    return this.autoSaveWithContents(tab, contents);
+    return this.autoSaveWithContents(tab, contents, { changeCount });
   }
 
   /**
@@ -1751,47 +1873,81 @@ export class App extends PureComponent {
    *
    * Does NOT prompt the user for a save location.
    *
-   * TODO(camunda/camunda-modeler#5995): guard against clobbering external changes. The write below is
-   * unconditional, so a dirty tab auto-saved on blur / tab switch can overwrite
-   * a file that changed externally in the meantime, before #checkFileChanged
-   * gets a chance to run on focus. A follow-up will re-stat the file here and
-   * skip the write (leaving the tab dirty) when the on-disk `lastModified` is
-   * newer than what we last read, deferring to the focus-time conflict prompt.
+   * Never overwrites external changes: the file is only written if it still is
+   * the revision the tab last read or wrote. Otherwise (the file was changed,
+   * replaced or deleted outside of the modeler) the write is skipped and the
+   * tab stays dirty, so its changes are kept. The conflict is resolved once the
+   * tab is shown or the application is focused again, cf. App#checkFileChanged.
+   *
+   * Saves of the same file are serialized, cf. App#queueSave. A save that
+   * completes after the tab changed again leaves the tab dirty.
    *
    * @param {Tab} tab - the tab to auto-save
    * @param {string} contents - the tab contents
+   * @param {Object} [options]
+   * @param {number} [options.changeCount] - App#getTabChangeCount at the time
+   * the contents were retrieved
    *
    * @returns {Promise<Tab|false>} - The saved tab or false if not saved
    */
-  async autoSaveWithContents(tab, contents) {
+  async autoSaveWithContents(tab, contents, options = {}) {
 
     const {
       tabsProvider
     } = this.props;
 
     const {
-      file,
       type: fileType
     } = tab;
+
+    const {
+      changeCount = this.getTabChangeCount(tab)
+    } = options;
 
     const provider = tabsProvider.getProvider(fileType);
     const saveType = provider.extensions[0];
     const encoding = provider.encoding || ENCODING_UTF8;
 
     try {
-      const savedFile = await this.saveTabAsFile({
-        encoding,
-        originalFile: file,
-        savePath: file.path,
-        saveType
-      }, contents);
 
-      return this.tabSaved(tab, savedFile);
+      // compare against the revision as of when the save actually runs;
+      // a save queued before may have written the file in the meantime
+      return await this.queueSave(tab.file.path, async () => {
+        const savedFile = await this.saveTabAsFile({
+          encoding,
+          ifUnchanged: true,
+          originalFile: tab.file,
+          savePath: tab.file.path,
+          saveType
+        }, contents);
+
+        return this.tabSaved(tab, savedFile, { changeCount });
+      });
     } catch (err) {
-      this.handleAutoSaveError(tab, err);
+
+      if (err && err.code === FILE_CHANGED) {
+        this.handleAutoSaveConflict(tab);
+      } else {
+        this.handleAutoSaveError(tab, err);
+      }
 
       return false;
     }
+  }
+
+  /**
+   * Handle an auto-save skipped because the file changed on disk.
+   *
+   * @param {Tab} tab - the tab that was not saved
+   */
+  handleAutoSaveConflict(tab) {
+
+    this.displayNotification({
+      type: 'warning',
+      title: 'Auto-save skipped',
+      content: `"${tab.name}" was changed or deleted outside of the modeler. Your changes are kept.`,
+      duration: 4000
+    });
   }
 
   /**
