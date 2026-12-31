@@ -28,6 +28,7 @@ The first Operaton Modeler release is being prepared. It has not been published.
 * Added the BPMN MIWG reference models to the modeler tests: every model is imported, saved and reopened. A.4.0, C.1.0 and C.1.1 cannot be saved yet and are tracked as known issues.
 * Applied the Camunda 7 lint rules to Operaton BPMN diagrams, which were linted with the generic correctness rules only. Missing history time to live is reported again.
 * Updated `glob` to 15 and the transitive `es-toolkit`, `fast-xml-parser`, `minimatch`, `semver` and `ua-parser-js` to fix newly published security advisories; production dependencies are audit-clean again.
+* Stopped registering `.cmmn` files with the operating system, as the CMMN editor is disabled by default, and named the Operaton Modeler in the bundled support and plugin READMEs.
 
 ## Upstream release history
 

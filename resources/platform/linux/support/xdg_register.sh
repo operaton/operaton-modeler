@@ -31,7 +31,7 @@ cat << EOF > "$DESKTOP_FILE"
 Version=1.0
 Encoding=UTF-8
 Name=Operaton Modeler
-Keywords=bpmn;cmmn;dmn;form;modeler;operaton;
+Keywords=bpmn;dmn;form;modeler;operaton;
 GenericName=Process Modeling Tool
 Type=Application
 Categories=Development;
@@ -39,7 +39,7 @@ Terminal=false
 StartupNotify=true
 Path=$OPERATON_MODELER_BIN
 Exec="$OPERATON_MODELER_BIN/operaton-modeler" %F
-MimeType=application/bpmn;application/cmmn;application/dmn;application/camunda-form;
+MimeType=application/bpmn;application/dmn;application/camunda-form;
 Icon=$ICON_NAME
 X-Ayatana-Desktop-Shortcuts=NewWindow;RepositoryBrowser
 EOF
