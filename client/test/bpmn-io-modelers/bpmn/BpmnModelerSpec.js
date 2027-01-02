@@ -14,6 +14,7 @@ import BpmnModeler from '../../../src/app/tabs/bpmn/modeler/BpmnModeler';
 
 import diagramXML from './diagram.bpmn';
 import labelXML from './label.bpmn';
+import activitiPrefixXML from './activiti-prefix.bpmn';
 
 import Flags, { ENABLE_NEW_CONTEXT_PAD } from '../../../src/util/Flags';
 
@@ -159,6 +160,28 @@ describe('BpmnModeler', function() {
 
       expect(label.width).to.equal(40);
       expect(label.x).to.equal(98);
+    });
+
+  });
+
+
+  describe('export', function() {
+
+    // bpmn-io/moddle-xml#87
+    it('should keep attributes that re-use the camunda prefix for another namespace', async function() {
+
+      // given
+      const modeler = await createModeler({ container: modelerContainer });
+
+      await modeler.importXML(activitiPrefixXML);
+
+      // when
+      const { xml } = await modeler.saveXML();
+
+      // then
+      expect(xml).to.include('xmlns:camunda="http://activiti.org/bpmn"');
+      expect(xml).to.include('camunda:assignee="demo"');
+      expect(xml).to.include('camunda:formKey="review-form"');
     });
 
   });
